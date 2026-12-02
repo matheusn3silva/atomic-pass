@@ -109,7 +109,7 @@ Siga esta ordem. Antes de iniciar cada fase, explique o objetivo dela e o que vo
 - [ ] **Fase 8 — Qualidade e publicação:** cobertura de testes, CI (GitHub Actions), Dependabot, CodeQL, `SECURITY.md`, documentação final, release com hash SHA-256.
 - [ ] **Extra (opcional):** TOTP, importar KDBX/CSV, YubiKey/arquivo de chave, PWA para celular reaproveitando `packages/core`.
 
-**Fase atual:** _Fase 0 — passos 1–4 ✅ (Node/pnpm, `gh`, `.gitignore`, LICENSE/README). Passo 5 (primeiros commits + push) em andamento_
+**Fase atual:** _Fase 0 — passos 1–4 ✅. Passo 5: commits ✅ (autor corrigido para noreply); falta criar repositório no GitHub + push_
 
 ---
 
@@ -161,11 +161,11 @@ Ao final de cada resposta em que atualizar o arquivo, diga em uma linha: "CLAUDE
 ## 7. Memória do projeto (preenchida durante o trabalho)
 
 ### Estado do código
-- `.git/` — repositório local, branch `main`, sem commits ainda.
+- `.git/` — repositório local, branch `main`, 2 commits (`chore` .gitignore, `docs` LICENSE/README/CLAUDE.md) com autor noreply. Sem remoto ainda.
 - `.gitignore` — modelo Node (toptal) + seção comentada do projeto: `*.vault`, `*.vault.*` (exportações), `*.pem`, `*.crx`, `*.zip`, `.output/`, `.wxt/`.
 - `LICENSE` — MIT.
 - `README.md` — visão geral, status, aviso de segurança, stack planejada, licença.
-- `CLAUDE.md` — memória do projeto (decidir se vai ou não ao repositório).
+- `CLAUDE.md` — memória do projeto (versionado no repositório).
 
 ### Ambiente do usuário
 Arch Linux · VS Code · Git 2.56 (user configurado) · Node v26.14.0 (fnm) · pnpm 12.25.1 · GitHub via HTTPS · terminal padrão era `sh` (trocar para bash no VS Code).
@@ -173,6 +173,8 @@ Arch Linux · VS Code · Git 2.56 (user configurado) · Node v26.14.0 (fnm) · p
 ### Decisões
 _(as decisões iniciais estão na seção 3)_
 - **2026-11-30 — Node via fnm (LTS), não via pacman:** Arch é rolling release e atualizaria o Node sem aviso; fnm permite fixar versão por projeto (`.node-version`), reprodutível no CI.
+- **2026-12-01 — CLAUDE.md versionado no repositório** (transparência do processo; nunca conter segredos nem dados pessoais).
+- **2026-12-01 — Commits com nome real + e-mail noreply do GitHub**; privacidade ativada (bloquear push que exponha e-mail).
 - **2026-12-01 — Licença MIT:** permissiva e simples, adequada a portfólio.
 - **2026-12-01 — Exportações do cofre seguem `*.vault.*`; arquivos de código NUNCA têm `.vault.` no nome** (ex.: `vault-entry.ts`), senão o Git os ignora em silêncio. Regra larga escolhida porque vazar é pior que ignorar demais.
 - **2026-11-30 — GitHub por HTTPS via `gh`:** token OAuth guardado no keyring (não em texto puro). Escopos: repo, workflow, read:org, gist.
@@ -189,7 +191,12 @@ _(as decisões iniciais estão na seção 3)_
 - **Ataque offline:** com o arquivo cifrado em mãos, o atacante testa senhas sem limite nem detecção (caso LastPass 2022). Defesa: não vazar o arquivo + KDF forte (só atrasa).
 - **Licença:** define o que outros podem fazer com o código; sem ela, "todos os direitos reservados". MIT/Apache = permissivas; GPL = exige abrir derivados.
 - **Staging area:** área onde se prepara o próximo commit (`git add`). *Analogia:* arrumar a caixa antes de lacrar.
-- **Commit atômico:** um assunto por commit; histórico legível e fácil de reverter.
+- **Commit atômico:** um assunto por commit; histórico legível e fácil de reverter. Assunto sem ponto final.
+- **E-mail noreply:** endereço do GitHub que liga commits ao perfil sem expor o e-mail real (commits ficam públicos para sempre).
+- **Author vs. committer:** quem escreveu a mudança vs. quem gravou o commit; ambos guardam nome e e-mail.
+- **Rebase / reescrever histórico:** recria commits (hashes mudam). Seguro só antes do push. *Regra:* histórico local pode ser editado; publicado, não.
+- **Reflog:** histórico local de onde o HEAD esteve; nunca é enviado no push.
+- **Remote (`origin`):** apelido para a URL do repositório no GitHub. *Analogia:* contato salvo na agenda.
 - **Menor privilégio:** dar a cada credencial/componente só o acesso necessário.
 - **Supply chain attack:** dependência legítima recebe versão maliciosa (ex.: `event-stream`, 2018). Defesa: fixar versões (lockfile).
 
@@ -204,7 +211,11 @@ _(vazio)_
 - `git init` — transforma a pasta em repositório Git.
 - `git add <arquivo>` — adiciona arquivo específico à staging (evitar `git add .`).
 - `git diff --staged --stat` — mostra o que vai entrar no commit.
-- `git log --oneline` — histórico resumido.
+- `git log --oneline` / `git log --format="%an <%ae> | %cn <%ce>"` — histórico resumido / autor e committer.
+- `git rebase --root --autostash --exec "git commit --amend --no-edit --reset-author"` — reescreve o autor de todos os commits (só antes do push).
+- `gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'` — mostra seu e-mail noreply do GitHub.
+- `gh repo create atomic-pass --public --source=. --remote=origin --push` — cria o repositório no GitHub a partir da pasta e envia.
+- `git remote -v` — lista os remotes configurados.
 - `git check-ignore -v -n <arquivos>` — mostra se cada arquivo seria ignorado e qual regra decide.
 
 ---
