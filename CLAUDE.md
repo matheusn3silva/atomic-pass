@@ -98,7 +98,7 @@ Eu quero aprender **TypeScript, segurança e arquitetura**, e não só terminar 
 
 Siga esta ordem. Antes de iniciar cada fase, explique o objetivo dela e o que vou aprender.
 
-- [ ] **Fase 0 — Fundação:** instalar Node e pnpm; criar o repositório no GitHub; `.gitignore`, licença, README inicial; primeiro commit.
+- [x] **Fase 0 — Fundação:** instalar Node e pnpm; criar o repositório no GitHub; `.gitignore`, licença, README inicial; primeiro commit.
 - [ ] **Fase 1 — Projeto TypeScript:** monorepo, `tsconfig` strict, ESLint + Prettier, scripts de build/test, Vitest rodando um teste de exemplo; configurar Husky + commitlint (opcional) para validar commits.
 - [ ] **Fase 2 — Domínio (`packages/core`):** `SecretBytes`, `VaultEntry`, `Vault`, `PasswordPolicy`, interfaces (`ICipher`, `IKeyDerivation`, `IVaultRepository`). Testes unitários.
 - [ ] **Fase 3 — Criptografia:** Argon2id, XChaCha20-Poly1305, hierarquia KEK/DEK, formato do arquivo com cabeçalho autenticado e versão. Testes com vetores de teste e casos de falha (senha errada, arquivo adulterado, downgrade de parâmetros).
@@ -109,7 +109,7 @@ Siga esta ordem. Antes de iniciar cada fase, explique o objetivo dela e o que vo
 - [ ] **Fase 8 — Qualidade e publicação:** cobertura de testes, CI (GitHub Actions), Dependabot, CodeQL, `SECURITY.md`, documentação final, release com hash SHA-256.
 - [ ] **Extra (opcional):** TOTP, importar KDBX/CSV, YubiKey/arquivo de chave, PWA para celular reaproveitando `packages/core`.
 
-**Fase atual:** _Fase 0 — passos 1–4 ✅. Passo 5: commits ✅ (autor corrigido para noreply); falta criar repositório no GitHub + push_
+**Fase atual:** _Fase 1 — passo 1 (proteger `main` com ruleset + branch `chore/setup-monorepo`). Plano da fase: 1) proteção/branch 2) monorepo + `.node-version` 3) tsconfig strict 4) Vitest 5) ESLint + Prettier 6) Husky/commitlint (opcional) 7) PR + merge_
 
 ---
 
@@ -161,7 +161,7 @@ Ao final de cada resposta em que atualizar o arquivo, diga em uma linha: "CLAUDE
 ## 7. Memória do projeto (preenchida durante o trabalho)
 
 ### Estado do código
-- `.git/` — repositório local, branch `main`, 2 commits (`chore` .gitignore, `docs` LICENSE/README/CLAUDE.md) com autor noreply. Sem remoto ainda.
+- `.git/` — repositório local, branch `main`, 3 commits (autor noreply). Remoto `origin` = github.com/matheusn3silva/atomic-pass (**público**), sincronizado.
 - `.gitignore` — modelo Node (toptal) + seção comentada do projeto: `*.vault`, `*.vault.*` (exportações), `*.pem`, `*.crx`, `*.zip`, `.output/`, `.wxt/`.
 - `LICENSE` — MIT.
 - `README.md` — visão geral, status, aviso de segurança, stack planejada, licença.
@@ -173,6 +173,7 @@ Arch Linux · VS Code · Git 2.56 (user configurado) · Node v26.14.0 (fnm) · p
 ### Decisões
 _(as decisões iniciais estão na seção 3)_
 - **2026-11-30 — Node via fnm (LTS), não via pacman:** Arch é rolling release e atualizaria o Node sem aviso; fnm permite fixar versão por projeto (`.node-version`), reprodutível no CI.
+- **2026-12-01 — Repositório público** (portfólio + proteção de branch grátis). `main` protegida por ruleset: PR obrigatório (0 aprovações), sem force push, sem deleção, bypass vazio. Trabalho em branches `feat/`, `fix/`, `chore/`.
 - **2026-12-01 — CLAUDE.md versionado no repositório** (transparência do processo; nunca conter segredos nem dados pessoais).
 - **2026-12-01 — Commits com nome real + e-mail noreply do GitHub**; privacidade ativada (bloquear push que exponha e-mail).
 - **2026-12-01 — Licença MIT:** permissiva e simples, adequada a portfólio.
@@ -197,6 +198,8 @@ _(as decisões iniciais estão na seção 3)_
 - **Rebase / reescrever histórico:** recria commits (hashes mudam). Seguro só antes do push. *Regra:* histórico local pode ser editado; publicado, não.
 - **Reflog:** histórico local de onde o HEAD esteve; nunca é enviado no push.
 - **Remote (`origin`):** apelido para a URL do repositório no GitHub. *Analogia:* contato salvo na agenda.
+- **Pull request (PR):** pedido para integrar uma branch na `main`; ponto de revisão e de CI. *Analogia:* rascunho passando pela revisão antes de entrar no livro.
+- **Ruleset / proteção de branch:** regras do GitHub que impedem push direto, force push e deleção na `main`.
 - **Menor privilégio:** dar a cada credencial/componente só o acesso necessário.
 - **Supply chain attack:** dependência legítima recebe versão maliciosa (ex.: `event-stream`, 2018). Defesa: fixar versões (lockfile).
 
@@ -216,6 +219,8 @@ _(vazio)_
 - `gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'` — mostra seu e-mail noreply do GitHub.
 - `gh repo create atomic-pass --public --source=. --remote=origin --push` — cria o repositório no GitHub a partir da pasta e envia.
 - `git remote -v` — lista os remotes configurados.
+- `git switch -c <branch>` / `git branch --show-current` — cria e muda de branch / mostra a branch atual.
+- `git reset --hard origin/main` — descarta commits locais e iguala ao remoto (cuidado: destrutivo).
 - `git check-ignore -v -n <arquivos>` — mostra se cada arquivo seria ignorado e qual regra decide.
 
 ---
