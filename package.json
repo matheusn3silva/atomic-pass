@@ -1,0 +1,16 @@
+{
+  "name": "atomic-pass",
+  "version": "0.1.0",
+  "description": "Atomic Pass extensão para navegadores",
+  "author": "Matheus Nascimento da Silva",
+  "license": "MIT",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.25.1",
+      "onFail": "download"
+    }
+  },
+  "type": "module",
+  "private": true
+}
