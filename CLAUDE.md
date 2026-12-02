@@ -109,7 +109,7 @@ Siga esta ordem. Antes de iniciar cada fase, explique o objetivo dela e o que vo
 - [ ] **Fase 8 — Qualidade e publicação:** cobertura de testes, CI (GitHub Actions), Dependabot, CodeQL, `SECURITY.md`, documentação final, release com hash SHA-256.
 - [ ] **Extra (opcional):** TOTP, importar KDBX/CSV, YubiKey/arquivo de chave, PWA para celular reaproveitando `packages/core`.
 
-**Fase atual:** _Fase 1 — passo 1 (proteger `main` com ruleset + branch `chore/setup-monorepo`). Plano da fase: 1) proteção/branch 2) monorepo + `.node-version` 3) tsconfig strict 4) Vitest 5) ESLint + Prettier 6) Husky/commitlint (opcional) 7) PR + merge_
+**Fase atual:** _Fase 1 — passos 1 ✅ (ruleset `main`) e 2 ✅ (monorepo, commit `build`). Passo 3 (TypeScript + `tsconfig.base.json` strict + tsconfig por pacote; core sem DOM) em andamento. Próximos: 4) Vitest 5) ESLint + Prettier 6) Husky/commitlint (opcional) 7) PR + merge_
 
 ---
 
@@ -161,7 +161,10 @@ Ao final de cada resposta em que atualizar o arquivo, diga em uma linha: "CLAUDE
 ## 7. Memória do projeto (preenchida durante o trabalho)
 
 ### Estado do código
-- `.git/` — repositório local, branch `main`, 3 commits (autor noreply). Remoto `origin` = github.com/matheusn3silva/atomic-pass (**público**), sincronizado.
+- `.git/` — repositório local, branch `main`, 3 commits (autor noreply). Remoto `origin` = github.com/matheusn3silva/atomic-pass (**público**). `main` protegida; trabalho atual na branch `chore/setup-monorepo`.
+- `.node-version` — fixa Node 26.14.0 (fnm/CI).
+- `package.json` (raiz) / `pnpm-workspace.yaml` / `pnpm-lock.yaml` — raiz do monorepo (privada, v0.1.0, MIT, pnpm 12.25.1 fixado só em `devEngines`); workspace = `packages/*`, `apps/*`.
+- `packages/core/`, `apps/extension/` — `package.json` com escopo `@atomic-pass/`, privados, v0.1.0, MIT. Sem código ainda. Pendente: `description` própria de cada pacote.
 - `.gitignore` — modelo Node (toptal) + seção comentada do projeto: `*.vault`, `*.vault.*` (exportações), `*.pem`, `*.crx`, `*.zip`, `.output/`, `.wxt/`.
 - `LICENSE` — MIT.
 - `README.md` — visão geral, status, aviso de segurança, stack planejada, licença.
@@ -173,6 +176,7 @@ Arch Linux · VS Code · Git 2.56 (user configurado) · Node v26.14.0 (fnm) · p
 ### Decisões
 _(as decisões iniciais estão na seção 3)_
 - **2026-11-30 — Node via fnm (LTS), não via pacman:** Arch é rolling release e atualizaria o Node sem aviso; fnm permite fixar versão por projeto (`.node-version`), reprodutível no CI.
+- **2026-12-01 — Versão do pnpm fixada só em `devEngines`** (campo `packageManager` removido). Na Fase 8, informar a versão no workflow do CI (a action do pnpm lê `packageManager`).
 - **2026-12-01 — Repositório público** (portfólio + proteção de branch grátis). `main` protegida por ruleset: PR obrigatório (0 aprovações), sem force push, sem deleção, bypass vazio. Trabalho em branches `feat/`, `fix/`, `chore/`.
 - **2026-12-01 — CLAUDE.md versionado no repositório** (transparência do processo; nunca conter segredos nem dados pessoais).
 - **2026-12-01 — Commits com nome real + e-mail noreply do GitHub**; privacidade ativada (bloquear push que exponha e-mail).
@@ -192,7 +196,7 @@ _(as decisões iniciais estão na seção 3)_
 - **Ataque offline:** com o arquivo cifrado em mãos, o atacante testa senhas sem limite nem detecção (caso LastPass 2022). Defesa: não vazar o arquivo + KDF forte (só atrasa).
 - **Licença:** define o que outros podem fazer com o código; sem ela, "todos os direitos reservados". MIT/Apache = permissivas; GPL = exige abrir derivados.
 - **Staging area:** área onde se prepara o próximo commit (`git add`). *Analogia:* arrumar a caixa antes de lacrar.
-- **Commit atômico:** um assunto por commit; histórico legível e fácil de reverter. Assunto sem ponto final.
+- **Commit atômico:** um assunto por commit; histórico legível e fácil de reverter. Assunto sem ponto final, verbo no imperativo. `build` = sistema de build/dependências; `chore` = tarefas que não se encaixam em outro tipo.
 - **E-mail noreply:** endereço do GitHub que liga commits ao perfil sem expor o e-mail real (commits ficam públicos para sempre).
 - **Author vs. committer:** quem escreveu a mudança vs. quem gravou o commit; ambos guardam nome e e-mail.
 - **Rebase / reescrever histórico:** recria commits (hashes mudam). Seguro só antes do push. *Regra:* histórico local pode ser editado; publicado, não.
@@ -200,6 +204,14 @@ _(as decisões iniciais estão na seção 3)_
 - **Remote (`origin`):** apelido para a URL do repositório no GitHub. *Analogia:* contato salvo na agenda.
 - **Pull request (PR):** pedido para integrar uma branch na `main`; ponto de revisão e de CI. *Analogia:* rascunho passando pela revisão antes de entrar no livro.
 - **Ruleset / proteção de branch:** regras do GitHub que impedem push direto, force push e deleção na `main`.
+- **Monorepo / workspace:** um repositório com vários pacotes, cada um com seu `package.json`; o pnpm os liga localmente. *Analogia:* prédio com apartamentos separados no mesmo terreno.
+- **Dependency confusion:** atacante publica no registro público um pacote com o nome de um pacote interno, e o build baixa o dele (Alex Birsan, 2021). Defesa: nomes com escopo, `"private": true`, `workspace:*`.
+- **ES Modules (`"type": "module"`):** `import`/`export` em vez de `require()` (CommonJS).
+- **Semver:** `MAIOR.MENOR.CORREÇÃO`; `0.x` = instável, `1.0` = estável. Projeto começa em `0.1.0`.
+- **Lockfile (`pnpm-lock.yaml`):** versão exata + hash de integridade de cada dependência; sempre commitado. *Analogia:* lacre numerado da caixa.
+- **TypeScript:** JS + tipos; `tsc` verifica e apaga os tipos. *Analogia:* etiquetas conferidas na expedição e descartadas na entrega. **Tipos não validam dados em runtime** — entrada externa sempre validada.
+- **`tsconfig` `extends` / `lib`:** herança de config; `lib` define quais APIs existem. Core sem `DOM` = compilador impede `document`/`window` no domínio.
+- **devDependency (`-D`) / `-w`:** ferramenta só de desenvolvimento / instalada na raiz do workspace.
 - **Menor privilégio:** dar a cada credencial/componente só o acesso necessário.
 - **Supply chain attack:** dependência legítima recebe versão maliciosa (ex.: `event-stream`, 2018). Defesa: fixar versões (lockfile).
 
@@ -219,6 +231,11 @@ _(vazio)_
 - `gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"'` — mostra seu e-mail noreply do GitHub.
 - `gh repo create atomic-pass --public --source=. --remote=origin --push` — cria o repositório no GitHub a partir da pasta e envia.
 - `git remote -v` — lista os remotes configurados.
+- `pnpm init` — cria um `package.json`.
+- `pnpm -r ls --depth -1` — lista os pacotes do workspace.
+- `pnpm add -D -w <pacote>` — instala ferramenta de dev na raiz do workspace.
+- `pnpm exec tsc -p <pasta> --showConfig` — mostra o tsconfig final (mesclado).
+- `git push -u origin <branch>` — envia a branch e a liga ao remoto (upstream).
 - `git switch -c <branch>` / `git branch --show-current` — cria e muda de branch / mostra a branch atual.
 - `git reset --hard origin/main` — descarta commits locais e iguala ao remoto (cuidado: destrutivo).
 - `git check-ignore -v -n <arquivos>` — mostra se cada arquivo seria ignorado e qual regra decide.
