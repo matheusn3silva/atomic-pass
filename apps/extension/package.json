@@ -1,9 +1,13 @@
 {
   "name": "@atomic-pass/extension",
   "version": "0.1.0",
-  "description": "Atomic Pass extensão para navegadores",
+  "description": "Aplicativo de extensão do Atomic Pass",
   "author": "Matheus Nascimento da Silva",
   "license": "MIT",
   "type": "module",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@types/chrome": "^0.3.9"
+  },
+  "dependencies": { "@atomic-pass/core": "workspace:*"}
 }

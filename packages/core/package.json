@@ -1,7 +1,7 @@
 {
   "name": "@atomic-pass/core",
   "version": "0.1.0",
-  "description": "Atomic Pass extensão para navegadores",
+  "description": "Pacote principal do Atomic Pass",
   "author": "Matheus Nascimento da Silva",
   "license": "MIT",
   "type": "module",
