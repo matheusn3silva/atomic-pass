@@ -109,7 +109,7 @@ Siga esta ordem. Antes de iniciar cada fase, explique o objetivo dela e o que vo
 - [ ] **Fase 8 — Qualidade e publicação:** cobertura de testes, CI (GitHub Actions), Dependabot, CodeQL, `SECURITY.md`, documentação final, release com hash SHA-256.
 - [ ] **Extra (opcional):** TOTP, importar KDBX/CSV, YubiKey/arquivo de chave, PWA para celular reaproveitando `packages/core`.
 
-**Fase atual:** _Fase 1 — passos 1 ✅ (ruleset `main`) e 2 ✅ (monorepo, commit `build`). Passo 3 (TypeScript + `tsconfig.base.json` strict + tsconfig por pacote; core sem DOM) em andamento. Próximos: 4) Vitest 5) ESLint + Prettier 6) Husky/commitlint (opcional) 7) PR + merge_
+**Fase atual:** _Fase 1 — passos 1 ✅ (ruleset `main`) e 2 ✅ (monorepo, commit `build`). Passo 3 (TypeScript + `tsconfig.base.json` strict + tsconfig por pacote; core sem DOM) em revisão: fronteira testada ✅ (`document`/`chrome` recusados no core); falta mover `types` no core, decidir TS 6.0 vs. 7 e commitar. Próximos: 4) Vitest 5) ESLint + Prettier 6) Husky/commitlint (opcional) 7) PR + merge_
 
 ---
 
@@ -164,7 +164,8 @@ Ao final de cada resposta em que atualizar o arquivo, diga em uma linha: "CLAUDE
 - `.git/` — repositório local, branch `main`, 3 commits (autor noreply). Remoto `origin` = github.com/matheusn3silva/atomic-pass (**público**). `main` protegida; trabalho atual na branch `chore/setup-monorepo`.
 - `.node-version` — fixa Node 26.14.0 (fnm/CI).
 - `package.json` (raiz) / `pnpm-workspace.yaml` / `pnpm-lock.yaml` — raiz do monorepo (privada, v0.1.0, MIT, pnpm 12.25.1 fixado só em `devEngines`); workspace = `packages/*`, `apps/*`.
-- `packages/core/`, `apps/extension/` — `package.json` com escopo `@atomic-pass/`, privados, v0.1.0, MIT. Sem código ainda. Pendente: `description` própria de cada pacote.
+- `packages/core/`, `apps/extension/` — `package.json` com escopo `@atomic-pass/`, privados, v0.1.0, MIT. Sem código ainda. A extensão depende do core (`workspace:*`) e tem `@types/chrome`. `packages/core/src/index.ts` é um módulo vazio (`export {}`).
+- `tsconfig.base.json` + `tsconfig.json` por pacote — regras strict comuns; core com `lib` ES2022 sem DOM; extensão com DOM e `types: ["chrome"]`, `noEmit`. Pendente: mover `types: []` do core para dentro de `compilerOptions`.
 - `.gitignore` — modelo Node (toptal) + seção comentada do projeto: `*.vault`, `*.vault.*` (exportações), `*.pem`, `*.crx`, `*.zip`, `.output/`, `.wxt/`.
 - `LICENSE` — MIT.
 - `README.md` — visão geral, status, aviso de segurança, stack planejada, licença.
@@ -176,6 +177,8 @@ Arch Linux · VS Code · Git 2.56 (user configurado) · Node v26.14.0 (fnm) · p
 ### Decisões
 _(as decisões iniciais estão na seção 3)_
 - **2026-11-30 — Node via fnm (LTS), não via pacman:** Arch é rolling release e atualizaria o Node sem aviso; fnm permite fixar versão por projeto (`.node-version`), reprodutível no CI.
+- **2026-12-02 — `target` e `lib` em ES2022 (não ES2023):** mesma versão nos dois evita usar APIs mais novas que o alvo.
+- **2026-12-02 — Versão do TypeScript (PENDENTE):** typescript-eslint 8.74.0 exige `>=4.8.4 <6.1.0`; o TS 7.0.2 instalado fica fora. Recomendação: `~6.0` até haver suporte.
 - **2026-12-01 — Versão do pnpm fixada só em `devEngines`** (campo `packageManager` removido). Na Fase 8, informar a versão no workflow do CI (a action do pnpm lê `packageManager`).
 - **2026-12-01 — Repositório público** (portfólio + proteção de branch grátis). `main` protegida por ruleset: PR obrigatório (0 aprovações), sem force push, sem deleção, bypass vazio. Trabalho em branches `feat/`, `fix/`, `chore/`.
 - **2026-12-01 — CLAUDE.md versionado no repositório** (transparência do processo; nunca conter segredos nem dados pessoais).
@@ -211,6 +214,10 @@ _(as decisões iniciais estão na seção 3)_
 - **Lockfile (`pnpm-lock.yaml`):** versão exata + hash de integridade de cada dependência; sempre commitado. *Analogia:* lacre numerado da caixa.
 - **TypeScript:** JS + tipos; `tsc` verifica e apaga os tipos. *Analogia:* etiquetas conferidas na expedição e descartadas na entrega. **Tipos não validam dados em runtime** — entrada externa sempre validada.
 - **`tsconfig` `extends` / `lib`:** herança de config; `lib` define quais APIs existem. Core sem `DOM` = compilador impede `document`/`window` no domínio.
+- **`target` vs. `lib`:** sintaxe do JS gerado vs. APIs que o compilador considera existentes.
+- **`types`:** pacotes `@types` com globais visíveis; `[]` = nenhum.
+- **Peer dependency:** versão de outra ferramenta que um pacote exige que você tenha. *Analogia:* tomada que só aceita certo plugue.
+- **`~` vs. `^`:** `~6.0` aceita só 6.0.x; `^7.0.2` aceita qualquer 7.x a partir dessa.
 - **devDependency (`-D`) / `-w`:** ferramenta só de desenvolvimento / instalada na raiz do workspace.
 - **Menor privilégio:** dar a cada credencial/componente só o acesso necessário.
 - **Supply chain attack:** dependência legítima recebe versão maliciosa (ex.: `event-stream`, 2018). Defesa: fixar versões (lockfile).
@@ -235,6 +242,8 @@ _(vazio)_
 - `pnpm -r ls --depth -1` — lista os pacotes do workspace.
 - `pnpm add -D -w <pacote>` — instala ferramenta de dev na raiz do workspace.
 - `pnpm exec tsc -p <pasta> --showConfig` — mostra o tsconfig final (mesclado).
+- `pnpm exec tsc -p <pasta> --noEmit` — verifica os tipos sem gerar arquivos.
+- `pnpm view <pacote> version peerDependencies` — mostra a versão publicada e o que ela exige.
 - `git push -u origin <branch>` — envia a branch e a liga ao remoto (upstream).
 - `git switch -c <branch>` / `git branch --show-current` — cria e muda de branch / mostra a branch atual.
 - `git reset --hard origin/main` — descarta commits locais e iguala ao remoto (cuidado: destrutivo).
